@@ -1,0 +1,68 @@
+@page
+@model ConfirmOrderModel
+@{
+    ViewData["Title"] = $"Order for {Model.SchoolName}";
+}
+
+@* Default Razor encoding — never Html.Raw on tenant-supplied data. *@
+<h1>Order for @Model.SchoolName</h1>
+
+<form method="post" id="confirm-order-form">
+    @* Razor Pages emits the antiforgery token automatically for this form. *@
+
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+    <table class="order-lines">
+        <thead>
+            <tr>
+                <th scope="col">Item</th>
+                <th scope="col">Embroidery</th>
+                <th scope="col">Qty</th>
+                <th scope="col">Unit price</th>
+                <th scope="col">Line total</th>
+            </tr>
+        </thead>
+        <tbody>
+            @for (var i = 0; i < Model.Lines.Count; i++)
+            {
+                var line = Model.Lines[i];
+                <tr class="order-line" data-unit-price-pence="@line.UnitPricePence">
+                    <td>
+                        @line.Sku
+                        <input type="hidden" asp-for="Lines[i].Id" />
+                        <input type="hidden" asp-for="Lines[i].Sku" />
+                    </td>
+                    <td>@line.Embroidery</td>
+                    <td>
+                        @* Bound input: model binding + validation replace the
+                           legacy loose "qty_{id}" form fields. *@
+                        <input asp-for="Lines[i].Quantity"
+                               type="number" min="1" max="99"
+                               class="qty-input"
+                               inputmode="numeric" />
+                        <span asp-validation-for="Lines[i].Quantity"></span>
+                    </td>
+                    <td>£@line.UnitPrice.ToString("F2")</td>
+                    <td class="line-total">£@line.LineTotal.ToString("F2")</td>
+                </tr>
+            }
+        </tbody>
+        <tfoot>
+            <tr>
+                <th scope="row" colspan="4">Subtotal</th>
+                <td>
+                    @* Server-rendered value; confirm-order.js keeps it live
+                       as quantities change. Server re-prices on post. *@
+                    <strong id="subtotal" class="subtotal">£@Model.Subtotal.ToString("F2")</strong>
+                </td>
+            </tr>
+        </tfoot>
+    </table>
+
+    <button type="submit" class="confirm-button">Confirm order</button>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/confirm-order.js" asp-append-version="true"></script>
+}
